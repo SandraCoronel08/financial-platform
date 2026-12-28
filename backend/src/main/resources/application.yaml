@@ -1,0 +1,21 @@
+# El JWT se configura por entorno y es obligatorio: sin clave ni emisor la aplicación no arranca.
+#   SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI, o
+#   SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_PUBLIC_KEY_LOCATION
+spring:
+  application:
+    name: financial-platform-backend
+  datasource:
+    # Rol sin privilegios: RLS solo protege si no es superusuario ni tiene BYPASSRLS.
+    url: ${DB_URL}
+    username: ${DB_APP_USER}
+    password: ${DB_APP_PASSWORD}
+  flyway:
+    # Rol dueño de las tablas, distinto del que usa la aplicación.
+    user: ${DB_OWNER_USER}
+    password: ${DB_OWNER_PASSWORD}
+    placeholders:
+      app_role: ${spring.datasource.username}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
