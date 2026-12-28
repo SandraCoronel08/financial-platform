@@ -111,7 +111,9 @@ class RowLevelSecurityTest extends IntegrationTest {
         for (String sql : List.of(
                 "UPDATE transaction SET amount = 1", "DELETE FROM transaction",
                 "UPDATE audit_log SET action = 'X'", "DELETE FROM audit_log",
-                "UPDATE account SET customer_id = gen_random_uuid()")) {
+                "UPDATE account SET customer_id = gen_random_uuid()",
+                "UPDATE fraud_alert SET risk_score = 1", "DELETE FROM fraud_alert",
+                "UPDATE fraud_alert_signal SET score = 1", "DELETE FROM fraud_alert_signal")) {
             assertThatThrownBy(() -> as(tenantA, () -> jdbc.update(sql)))
                     .as(sql)
                     .isInstanceOf(DataAccessException.class)

@@ -1,5 +1,6 @@
 package com.financialplatform.transaction;
 
+import java.math.BigDecimal;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -9,6 +10,7 @@ import com.financialplatform.audit.AuditService;
 import com.financialplatform.shared.BusinessRuleException;
 import com.financialplatform.shared.ConflictException;
 import com.financialplatform.shared.NotFoundException;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -26,11 +28,14 @@ class TransactionService {
     private final TransactionRepository transactions;
     private final AccountService accounts;
     private final AuditService audit;
+    private final ApplicationEventPublisher events;
 
-    TransactionService(TransactionRepository transactions, AccountService accounts, AuditService audit) {
+    TransactionService(TransactionRepository transactions, AccountService accounts, AuditService audit,
+                       ApplicationEventPublisher events) {
         this.transactions = transactions;
         this.accounts = accounts;
         this.audit = audit;
+        this.events = events;
     }
 
     @Transactional
@@ -52,6 +57,7 @@ class TransactionService {
         if (!account.getCurrency().equals(details.currency())) {
             throw new BusinessRuleException("La moneda no coincide con la de la cuenta");
         }
+        BigDecimal balanceBefore = account.getBalance();
         switch (details.direction()) {
             case CREDIT -> account.credit(details.amount());
             case DEBIT -> account.debit(details.amount());
@@ -60,6 +66,7 @@ class TransactionService {
         AccountTransaction transaction = transactions.save(
                 new AccountTransaction(accountId, details, account.getBalance(), idempotencyKey));
         audit.record("TRANSACTION_REGISTERED", "transaction", transaction.getId());
+        events.publishEvent(new TransactionRegistered(transaction.getId(), accountId, balanceBefore, details));
         return new Result(transaction, false);
     }
 
