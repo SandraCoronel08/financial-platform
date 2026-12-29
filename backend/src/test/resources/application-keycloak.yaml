@@ -1,0 +1,7 @@
+# Arranque local con los tokens del Keycloak de compose.yaml, en lugar de los generados al vuelo.
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/financial-platform

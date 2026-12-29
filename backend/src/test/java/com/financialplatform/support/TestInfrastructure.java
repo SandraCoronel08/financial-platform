@@ -8,6 +8,7 @@ import java.security.interfaces.RSAPublicKey;
 
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -42,7 +43,9 @@ public class TestInfrastructure {
         return generator.generateKeyPair();
     }
 
+    /** Con el perfil keycloak, Spring crea el decodificador a partir del emisor. */
     @Bean
+    @Profile("!keycloak")
     JwtDecoder jwtDecoder(KeyPair jwtKeys) {
         return NimbusJwtDecoder.withPublicKey((RSAPublicKey) jwtKeys.getPublic()).build();
     }

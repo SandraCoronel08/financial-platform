@@ -1,0 +1,288 @@
+{
+  "realm": "financial-platform",
+  "enabled": true,
+  "registrationAllowed": false,
+  "accessTokenLifespan": 300,
+  "clientScopes": [
+    {
+      "name": "identity",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "sub",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-sub-mapper",
+          "config": {
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "tenant",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "tenant_id",
+            "claim.name": "tenant_id",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "name": "bank:read",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience-financial-backend",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "financial-backend",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "bank:write",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience-financial-backend",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "financial-backend",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "mcp:use",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience-mcp-server",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "mcp-server",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "defaultDefaultClientScopes": [
+    "identity"
+  ],
+  "clients": [
+    {
+      "clientId": "financial-backend",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "identity"
+      ],
+      "optionalClientScopes": [],
+      "description": "API de Java. Solo es destinatario de tokens"
+    },
+    {
+      "clientId": "mcp-server",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "identity",
+        "bank:read"
+      ],
+      "optionalClientScopes": [],
+      "description": "Cambia el token del analista por uno de solo lectura para la API",
+      "secret": "local-only-mcp-server",
+      "attributes": {
+        "standard.token.exchange.enabled": "true",
+        "access.token.lifespan": "60"
+      }
+    },
+    {
+      "clientId": "agent-service",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "identity",
+        "mcp:use"
+      ],
+      "optionalClientScopes": [],
+      "description": "Servicio de agentes: solo puede llamar al servidor MCP",
+      "secret": "local-only-agent-service"
+    },
+    {
+      "clientId": "local-app",
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "identity",
+        "bank:read",
+        "bank:write"
+      ],
+      "optionalClientScopes": [],
+      "description": "Uso directo de la API en local, en nombre de una persona"
+    }
+  ],
+  "users": [
+    {
+      "id": "a0000000-0000-4000-8000-000000000101",
+      "username": "admin-a",
+      "enabled": true,
+      "attributes": {
+        "tenant_id": [
+          "a0000000-0000-4000-8000-000000000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "local-only",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000102",
+      "username": "operator-a",
+      "enabled": true,
+      "attributes": {
+        "tenant_id": [
+          "a0000000-0000-4000-8000-000000000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "local-only",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000103",
+      "username": "analyst-a",
+      "enabled": true,
+      "attributes": {
+        "tenant_id": [
+          "a0000000-0000-4000-8000-000000000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "local-only",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "b0000000-0000-4000-8000-000000000101",
+      "username": "admin-b",
+      "enabled": true,
+      "attributes": {
+        "tenant_id": [
+          "b0000000-0000-4000-8000-000000000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "local-only",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "b0000000-0000-4000-8000-000000000102",
+      "username": "operator-b",
+      "enabled": true,
+      "attributes": {
+        "tenant_id": [
+          "b0000000-0000-4000-8000-000000000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "local-only",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "b0000000-0000-4000-8000-000000000103",
+      "username": "analyst-b",
+      "enabled": true,
+      "attributes": {
+        "tenant_id": [
+          "b0000000-0000-4000-8000-000000000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "local-only",
+          "temporary": false
+        }
+      ]
+    }
+  ],
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\": [{\"name\": \"username\", \"displayName\": \"Usuario\", \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}, \"multivalued\": false}, {\"name\": \"email\", \"displayName\": \"Correo\", \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}, \"multivalued\": false}, {\"name\": \"tenant_id\", \"displayName\": \"Entidad\", \"permissions\": {\"view\": [\"admin\"], \"edit\": [\"admin\"]}, \"multivalued\": false, \"validations\": {\"pattern\": {\"pattern\": \"^[0-9a-f-]{36}$\", \"error-message\": \"UUID inválido\"}}}]}"
+          ]
+        }
+      }
+    ]
+  }
+}

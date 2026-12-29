@@ -1,0 +1,28 @@
+[project]
+name = "financial-mcp"
+version = "0.1.0"
+description = "Herramientas MCP de solo lectura sobre el backend financiero"
+requires-python = ">=3.14"
+dependencies = ["fastmcp>=4.2.12,<5"]
+
+[dependency-groups]
+dev = ["pytest>=9", "pytest-asyncio>=1", "ruff>=0.14"]
+
+[build-system]
+requires = ["uv_build>=0.14,<0.15"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-m 'not e2e'"
+markers = ["e2e: necesita Keycloak y el backend en marcha"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]

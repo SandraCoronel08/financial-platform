@@ -1,0 +1,66 @@
+name: Servidor MCP
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: mcp-server
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          working-directory: mcp-server
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - *uv
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Iniciar Keycloak
+        run: |
+          docker compose up -d
+          timeout 120 sh -c 'until curl -sf http://localhost:8180/realms/financial-platform; do sleep 2; done' > /dev/null
+      - name: Iniciar el backend
+        working-directory: backend
+        run: |
+          ./mvnw -B -ntp spring-boot:test-run -Dspring-boot.run.profiles=keycloak > backend.log 2>&1 &
+          timeout 240 sh -c 'until grep -q "Started BackendApplication" backend.log; do sleep 2; done'
+      - name: Recorrido completo
+        working-directory: mcp-server
+        run: |
+          uv sync --locked
+          uv run pytest -m e2e
+      - name: Registros si algo falla
+        if: failure()
+        run: |
+          docker compose logs --tail 100
+          tail -n 100 backend/backend.log

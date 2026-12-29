@@ -4,7 +4,7 @@ Plataforma bancaria multi-tenant de demostración: gestiona clientes, cuentas y 
 
 La especificación completa (casos de uso, entregables, criterios de aceptación) está en `readme.txt`.
 
-**Estado:** solo existe `backend/`, con clientes, cuentas, transacciones y el motor de fraude. El resto describe el diseño objetivo, no lo implementado. Al crear cada servicio, agregar acá su ruta y sus comandos de build, test y ejecución.
+**Estado:** existen `backend/` (clientes, cuentas, transacciones y motor de fraude) y `mcp-server/` (cinco herramientas de lectura). El resto describe el diseño objetivo, no lo implementado. Al crear cada servicio, agregar acá su ruta y sus comandos de build, test y ejecución.
 
 ## Backend (`backend/`)
 
@@ -39,11 +39,32 @@ Cada movimiento se evalúa al registrarse, en su misma transacción. Una alerta 
 - **Roles:** `OPERATOR` registra movimientos y `ANALYST` revisa alertas; `ADMIN` hace ambas cosas y ajusta umbrales.
 - **Al cambiar o agregar una regla:** cubrir sus límites en `RuleEngineTest` y sumar escenarios legítimos y fraudulentos a `src/test/resources/fraud/scenarios.csv`.
 
+## Servidor MCP (`mcp-server/`)
+
+Python 3.14, `uv` y FastMCP. Da a los agentes acceso de solo lectura a la API de Java; no se conecta a ninguna base de datos. Desde `mcp-server/`:
+
+| Acción | Comando |
+|---|---|
+| Instalar dependencias | `uv sync` |
+| Tests, con backend y emisor simulados | `uv run pytest` |
+| Estilo | `uv run ruff check .` y `uv run ruff format .` |
+| Ejecución | `uv run python -m financial_mcp`; variables en `config.py` |
+
+El recorrido completo (`uv run pytest -m e2e`) necesita antes `docker compose up -d` en la raíz, que inicia Keycloak, y `./mvnw spring-boot:test-run -Dspring-boot.run.profiles=keycloak` en `backend/`.
+
+- **Identidad:** el servidor acepta solo tokens emitidos para él (`aud` `mcp-server`, permiso `mcp:use`) y los cambia en Keycloak por otro para el backend, del mismo usuario y con solo `bank:read`. Nunca reenvía el token recibido.
+- **Tenant:** ninguna herramienta lo recibe como parámetro.
+- **Contratos (`contracts.py`):** cada herramienta declara los campos que expone. Los datos personales van enmascarados y el texto de terceros, en `UntrustedText`.
+- **Errores:** distinguir `NOT_FOUND`, `ACCESS_DENIED` y `SERVICE_UNAVAILABLE`. Un fallo técnico nunca se presenta como falta de evidencia.
+- **Herramienta nueva sobre el backend:** requiere un endpoint con `@AgentReadable` y sumarla a `CALLS` en `test_tools.py`.
+- **`keycloak/realm.json`:** solo para desarrollo local. `tenant_id` solo lo edita un administrador; si un usuario pudiera cambiarlo, elegiría su entidad.
+
 ## Stack
 
 | Área | Tecnologías |
 |---|---|
 | Backend financiero | Java, Spring Boot, Spring Security, Spring Data JPA, PostgreSQL, REST |
+| Identidad | Keycloak |
 | API management | Apigee X |
 | Servicio de IA | Python, FastAPI, LangGraph, FastMCP |
 | Modelos | LiteLLM como gateway; Vertex AI (Gemini y embeddings) |
@@ -114,9 +135,8 @@ Estos límites se aplican a los agentes de la plataforma. No relajarlos sin acue
 
 La especificación no cubre estos puntos. Consultar antes de asumirlos:
 
-- Versión de Python y herramientas de build del servicio de IA.
-- Proveedor de identidad que emite los JWT.
+- Despliegue y configuración de Keycloak fuera del entorno local.
 - Tecnología del frontend.
-- Carpetas del repositorio fuera de `backend/`.
+- Carpetas del repositorio fuera de `backend/`, `mcp-server/` y `keycloak/`.
 - Mecanismo de aislamiento por tenant en MongoDB y Weaviate.
 - Qué componente escribe el resultado en el expediente: ninguna herramienta MCP listada lo hace de forma explícita.
