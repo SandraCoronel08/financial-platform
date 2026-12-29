@@ -1,6 +1,7 @@
 package com.financialplatform.transaction;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -74,10 +75,20 @@ class TransactionService {
         return transactions.findById(id).orElseThrow(() -> new NotFoundException("Transacción no encontrada"));
     }
 
-    /** Ordena por registro, no por {@code occurredAt}, para que los saldos resultantes sean consecutivos. */
-    public Page<AccountTransaction> history(UUID accountId, int page, int size) {
+    /**
+     * Sin {@code until}, ordena por registro para que los saldos resultantes sean consecutivos.
+     * Con {@code until}, ordena por fecha de la operación, igual que las ventanas del motor de fraude.
+     */
+    public Page<AccountTransaction> history(UUID accountId, Instant until, int page, int size) {
         accounts.get(accountId);
-        return transactions.findByAccountId(accountId,
-                PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id")));
+        if (until == null) {
+            return transactions.findByAccountId(accountId, PageRequest.of(page, size, newestFirst("createdAt", "id")));
+        }
+        return transactions.findByAccountIdAndOccurredAtLessThanEqual(accountId, until,
+                PageRequest.of(page, size, newestFirst("occurredAt", "createdAt", "id")));
+    }
+
+    private static Sort newestFirst(String... properties) {
+        return Sort.by(Sort.Direction.DESC, properties);
     }
 }

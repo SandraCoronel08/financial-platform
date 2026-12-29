@@ -3,6 +3,7 @@ package com.financialplatform.customer;
 import java.time.Instant;
 import java.util.UUID;
 
+import com.financialplatform.audit.AgentReadable;
 import com.financialplatform.shared.PageResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -45,6 +46,7 @@ class CustomerController {
         return CustomerResponse.of(customers.create(request.externalRef(), request.fullName()));
     }
 
+    @AgentReadable(action = "CUSTOMER_READ", entity = "customer")
     @GetMapping("/{id}")
     CustomerResponse get(@PathVariable UUID id) {
         return CustomerResponse.of(customers.get(id));

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import com.financialplatform.audit.AgentReadable;
 import com.financialplatform.security.PlatformUser;
 import com.financialplatform.shared.PageResponse;
 import jakarta.validation.Valid;
@@ -65,6 +66,7 @@ class FraudAlertController {
         return PageResponse.of(alerts.list(status, riskLevel, page, size), AlertSummary::of);
     }
 
+    @AgentReadable(action = "FRAUD_ALERT_READ", entity = "fraud_alert")
     @GetMapping("/{id}")
     AlertResponse get(@PathVariable UUID id) {
         return AlertResponse.of(alerts.get(id));

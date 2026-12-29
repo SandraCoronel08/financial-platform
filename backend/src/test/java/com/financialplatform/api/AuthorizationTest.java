@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import com.financialplatform.security.Role;
 import com.financialplatform.support.IntegrationTest;
+import com.financialplatform.support.TestTenants;
 import org.junit.jupiter.api.Test;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -58,6 +59,25 @@ class AuthorizationTest extends IntegrationTest {
                 tenants.token(tenant, "ana", later) + "x"}) {
             getAs(token, CUSTOMERS).andExpect(status().isUnauthorized());
         }
+    }
+
+    @Test
+    void rejectsTokensIssuedForAnotherService() throws Exception {
+        tenants.createUser(tenantA, "ana", Role.ADMIN);
+
+        for (String audience : new String[] {null, "mcp-server"}) {
+            getAs(tenants.token(tenantA.toString(), "ana", later, audience, "bank:read bank:write", "web"), CUSTOMERS)
+                    .andExpect(status().isUnauthorized());
+        }
+    }
+
+    @Test
+    void aTokenWithoutScopesCanDoNothing() throws Exception {
+        tenants.createUser(tenantA, "ana", Role.ADMIN);
+        String token = tenants.token(tenantA.toString(), "ana", later, TestTenants.BACKEND, null, "web");
+
+        getAs(token, CUSTOMERS).andExpect(status().isForbidden());
+        postAs(token, CUSTOMERS, NEW_CUSTOMER).andExpect(status().isForbidden());
     }
 
     @Test

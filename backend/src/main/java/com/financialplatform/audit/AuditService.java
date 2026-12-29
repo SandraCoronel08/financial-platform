@@ -22,6 +22,6 @@ public class AuditService {
     @Transactional(propagation = Propagation.MANDATORY)
     public void record(String action, String entityType, UUID entityId) {
         var user = (PlatformUser) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-        entityManager.persist(new AuditLog(user.userId(), action, entityType, entityId));
+        entityManager.persist(new AuditLog(user.userId(), action, entityType, entityId, user.client()));
     }
 }

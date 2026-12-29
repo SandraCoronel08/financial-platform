@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import com.financialplatform.audit.AgentReadable;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -48,6 +49,7 @@ class AccountController {
         return AccountResponse.of(accounts.open(request.customerId(), request.number(), request.currency()));
     }
 
+    @AgentReadable(action = "ACCOUNT_READ", entity = "account")
     @GetMapping("/accounts/{id}")
     AccountResponse get(@PathVariable UUID id) {
         return AccountResponse.of(accounts.get(id));

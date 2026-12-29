@@ -23,6 +23,8 @@ Reglas al modificarlo:
 - **Tablas nuevas:** llevan `tenant_id`, clave primaria y foráneas compuestas con `tenant_id`, RLS con `ENABLE` y `FORCE`, una política y permisos mínimos para el rol de la aplicación. `RowLevelSecurityTest` falla si falta RLS.
 - **Entidades nuevas:** extienden `TenantEntity`.
 - **Tenant:** sale solo del token (claim `tenant_id`), nunca de un header, la URL o el body. `TenantContext` se abre antes de iniciar la transacción y no se propaga a otros hilos.
+- **Permisos del token:** además del rol, leer exige `bank:read` y escribir `bank:write`. Solo se aceptan tokens emitidos para el backend (claim `aud`).
+- **Agentes:** entran con la identidad del analista y un token sin `bank:write`. Solo pueden usar endpoints con `@AgentReadable`, que audita cada consulta. No anotar listados ni endpoints que modifiquen datos.
 - **Roles de base de datos:** la aplicación usa un rol sin privilegios, distinto del dueño de las tablas que ejecuta Flyway. No arranca si su rol ignora RLS.
 - **Saldo:** se modifica solo con la cuenta bloqueada (`AccountService.lock`). Las transacciones y la auditoría son inmutables.
 - **Migraciones:** no editar una ya aplicada; agregar otra.

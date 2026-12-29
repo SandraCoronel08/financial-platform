@@ -4,6 +4,7 @@ import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import com.financialplatform.security.Role;
@@ -14,6 +15,8 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 
 /** Crea tenants y usuarios sintéticos, y firma sus tokens. */
 public class TestTenants {
+
+    public static final String BACKEND = "financial-backend";
 
     private final JdbcTemplate admin;
     private final NimbusJwtEncoder encoder;
@@ -29,7 +32,10 @@ public class TestTenants {
     }
 
     public UUID createTenant() {
-        UUID id = UUID.randomUUID();
+        return createTenant(UUID.randomUUID());
+    }
+
+    public UUID createTenant(UUID id) {
         admin.update("INSERT INTO tenant (id, code, name, status) VALUES (?, ?, 'Entidad de prueba', 'ACTIVE')",
                 id, id.toString());
         return id;
@@ -49,14 +55,38 @@ public class TestTenants {
         return token(tenantId.toString(), subject, Instant.now().plus(Duration.ofHours(8)));
     }
 
+    /** Token de una aplicación para personas, con permiso de lectura y escritura. */
     public String token(String tenantClaim, String subject, Instant expiresAt) {
+        return token(tenantClaim, subject, expiresAt, BACKEND, "bank:read bank:write", "web-prueba");
+    }
+
+    /** Token como los que obtiene el servidor MCP: mismo usuario, pero de solo lectura. */
+    public String agentTokenFor(UUID tenantId, Role role) {
+        String subject = "user-" + UUID.randomUUID();
+        createUser(tenantId, subject, role);
+        return token(tenantId.toString(), subject, Instant.now().plus(Duration.ofHours(8)),
+                BACKEND, "bank:read", "mcp-server");
+    }
+
+    /** Los valores null se omiten del token. */
+    public String token(String tenantClaim, String subject, Instant expiresAt, String audience, String scope,
+                        String client) {
         var claims = JwtClaimsSet.builder()
                 .subject(subject)
                 .issuedAt(expiresAt.minus(Duration.ofHours(8)))
                 .expiresAt(expiresAt);
-        if (tenantClaim != null) {
-            claims.claim("tenant_id", tenantClaim);
+        if (audience != null) {
+            claims.audience(List.of(audience));
         }
+        addClaim(claims, "tenant_id", tenantClaim);
+        addClaim(claims, "scope", scope);
+        addClaim(claims, "azp", client);
         return encoder.encode(JwtEncoderParameters.from(claims.build())).getTokenValue();
+    }
+
+    private static void addClaim(JwtClaimsSet.Builder claims, String name, String value) {
+        if (value != null) {
+            claims.claim(name, value);
+        }
     }
 }

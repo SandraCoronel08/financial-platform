@@ -19,3 +19,8 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+
+platform:
+  security:
+    # Claim aud que debe traer todo token dirigido a este backend.
+    audience: ${JWT_AUDIENCE:financial-backend}

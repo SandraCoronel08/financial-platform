@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
+import com.financialplatform.audit.AgentReadable;
 import com.financialplatform.shared.PageResponse;
 import com.financialplatform.transaction.TransactionDetails.Channel;
 import com.financialplatform.transaction.TransactionDetails.Direction;
@@ -71,13 +72,17 @@ class TransactionController {
                 .body(TransactionResponse.of(result.transaction()));
     }
 
+    /** {@code until} limita a lo ocurrido hasta esa fecha, incluida: sirve para ver lo previo a una alerta. */
+    @AgentReadable(action = "TRANSACTION_HISTORY_READ", entity = "account")
     @GetMapping("/accounts/{accountId}/transactions")
     PageResponse<TransactionResponse> history(@PathVariable UUID accountId,
+                                              @RequestParam(required = false) Instant until,
                                               @RequestParam(defaultValue = "0") @Min(0) int page,
                                               @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return PageResponse.of(transactions.history(accountId, page, size), TransactionResponse::of);
+        return PageResponse.of(transactions.history(accountId, until, page, size), TransactionResponse::of);
     }
 
+    @AgentReadable(action = "TRANSACTION_READ", entity = "transaction")
     @GetMapping("/transactions/{id}")
     TransactionResponse get(@PathVariable UUID id) {
         return TransactionResponse.of(transactions.get(id));

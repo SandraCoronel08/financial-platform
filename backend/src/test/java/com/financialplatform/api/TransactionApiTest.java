@@ -1,5 +1,6 @@
 package com.financialplatform.api;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -42,6 +43,21 @@ class TransactionApiTest extends IntegrationTest {
                 .andExpect(jsonPath("$.items[0].balanceAfter").value(70.2475));
         getAs(operatorA, "/api/v1/transactions/" + debit).andExpect(status().isOk())
                 .andExpect(jsonPath("$.direction").value("DEBIT"));
+    }
+
+    @Test
+    void historyCanStopAtADate() throws Exception {
+        Instant alert = Instant.parse("2026-01-10T10:00:00Z");
+        String same = registerTransaction(operatorA, account, "CREDIT", "2", "ES", alert);
+        registerTransaction(operatorA, account, "CREDIT", "3", "ES", alert.plusSeconds(1));
+        String before = registerTransaction(operatorA, account, "CREDIT", "1", "ES", alert.minusSeconds(1));
+
+        getAs(operatorA, "/api/v1/accounts/" + account + "/transactions?until=" + alert).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items", hasSize(2)))
+                .andExpect(jsonPath("$.items[0].id").value(same))
+                .andExpect(jsonPath("$.items[1].id").value(before));
+        getAs(operatorA, "/api/v1/accounts/" + account + "/transactions?until=ayer")
+                .andExpect(status().isBadRequest());
     }
 
     @Test
