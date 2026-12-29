@@ -1,5 +1,6 @@
 package com.financialplatform.support;
 
+import java.time.Instant;
 import java.util.UUID;
 
 import com.financialplatform.security.Role;
@@ -16,6 +17,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Cada test parte de dos tenants nuevos, así que no hace falta limpiar la base. */
@@ -50,6 +52,24 @@ public abstract class IntegrationTest {
     protected ResultActions postAs(String token, String path, String json) throws Exception {
         return mvc.perform(post(path).header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    protected ResultActions putAs(String token, String path, String json) throws Exception {
+        return mvc.perform(put(path).header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    /** Registra un movimiento en EUR con país y fecha propios, y devuelve su id. */
+    protected String registerTransaction(String token, String accountId, String direction, String amount,
+                                         String country, Instant occurredAt) throws Exception {
+        return idOf(mvc.perform(post("/api/v1/accounts/" + accountId + "/transactions")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .header("Idempotency-Key", UUID.randomUUID())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"direction": "%s", "amount": %s, "currency": "EUR", "channel": "ONLINE",
+                         "country": "%s", "occurredAt": "%s"}""".formatted(direction, amount, country, occurredAt)))
+                .andExpect(status().isCreated()));
     }
 
     protected ResultActions postTransaction(String token, String accountId, String key, String direction,

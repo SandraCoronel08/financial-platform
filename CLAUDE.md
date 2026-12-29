@@ -4,7 +4,7 @@ Plataforma bancaria multi-tenant de demostración: gestiona clientes, cuentas y 
 
 La especificación completa (casos de uso, entregables, criterios de aceptación) está en `readme.txt`.
 
-**Estado:** solo existe `backend/`, con clientes, cuentas y transacciones. El resto describe el diseño objetivo, no lo implementado. Al crear cada servicio, agregar acá su ruta y sus comandos de build, test y ejecución.
+**Estado:** solo existe `backend/`, con clientes, cuentas, transacciones y el motor de fraude. El resto describe el diseño objetivo, no lo implementado. Al crear cada servicio, agregar acá su ruta y sus comandos de build, test y ejecución.
 
 ## Backend (`backend/`)
 
@@ -26,6 +26,16 @@ Reglas al modificarlo:
 - **Roles de base de datos:** la aplicación usa un rol sin privilegios, distinto del dueño de las tablas que ejecuta Flyway. No arranca si su rol ignora RLS.
 - **Saldo:** se modifica solo con la cuenta bloqueada (`AccountService.lock`). Las transacciones y la auditoría son inmutables.
 - **Migraciones:** no editar una ya aplicada; agregar otra.
+
+### Motor de fraude (`fraud/`)
+
+Cada movimiento se evalúa al registrarse, en su misma transacción. Una alerta marca la operación para revisión, no la bloquea.
+
+- **Reglas (`RuleEngine`):** deterministas y sin estado. Comparan contra la actividad previa de la misma cuenta, con ventanas que parten de `occurredAt` y nunca del reloj.
+- **Evidencia:** cada señal guarda lo observado y los umbrales aplicados. Riesgo y evidencia son inmutables; de una alerta solo cambia la revisión.
+- **Umbrales:** por tenant y moneda, con valores por defecto en `FraudThresholds`. Sin `structuringLimit`, la regla de fraccionamiento no se evalúa.
+- **Roles:** `OPERATOR` registra movimientos y `ANALYST` revisa alertas; `ADMIN` hace ambas cosas y ajusta umbrales.
+- **Al cambiar o agregar una regla:** cubrir sus límites en `RuleEngineTest` y sumar escenarios legítimos y fraudulentos a `src/test/resources/fraud/scenarios.csv`.
 
 ## Stack
 
